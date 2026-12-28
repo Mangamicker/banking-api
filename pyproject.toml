@@ -5,6 +5,7 @@ description = "Banking API: banking domain, workflows, tools, core banking simul
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "corporate-ai-sdk>=0.2.0",
     "fastapi>=0.165.2",
     "uvicorn>=0.56.0",
 ]
@@ -32,6 +33,9 @@ pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
+
+[tool.uv.sources]
+corporate-ai-sdk = { path = "../corporate-ai-sdk", editable = true }
 
 [dependency-groups]
 dev = [
