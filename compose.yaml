@@ -1,0 +1,26 @@
+name: banking-api
+
+services:
+  banking-api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+    image: banking-api:local
+    pull_policy: build
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # The platform on this Mac, in its own container or run locally; Colima resolves this name to the host.
+      PLATFORM_BASE_URL: http://host.docker.internal:8001
+    healthcheck:
+      # The slim image has no curl; urlopen raises on a refused connection or an error status.
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s

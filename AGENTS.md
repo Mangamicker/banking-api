@@ -16,11 +16,15 @@ banking-api/
   src/api/            FastAPI application (`api.main:app`)
     health.py         `GET /health` router and `HealthResponse`
     platform.py       `GET /platform/health` router, `PlatformHealthResponse`, and `get_platform_client()`
+  infrastructure/docker/
+    Dockerfile        Two-stage image `banking-api:local`: installs the locked dependencies and the downloaded SDK wheel, runs Uvicorn on port 8000 as UID 10001
   scripts/
     download_sdk.py   Downloads the SDK release pinned in `pyproject.toml` into `wheels/`; a uv script with inline metadata
   tests/              Pytest suite
     conftest.py       `client` fixture: in-memory `TestClient` over `api.main:app`; clears `app.dependency_overrides` after each test
     unit/             API and script tests that need no server, network, AWS, or other service
+  compose.yaml        Compose project `banking-api`: the `banking-api` service only, on `127.0.0.1:8000`, with its health check
+  .dockerignore       Allowlist of the image's build context
   pyproject.toml      Project metadata, dependencies, Ruff, Pytest, and Pyright settings; `scripts/` is on the Pytest and Pyright paths
   uv.lock             Locked dependencies, committed
   .python-version     Python 3.12
@@ -74,6 +78,33 @@ To try SDK changes before they are released, run one command against the sibling
 
 Port 8000 belongs to the banking API and 8001 to the platform, so both run at the same time. To run them together, start the platform in another terminal with `uv run uvicorn api.main:app --port 8001` in `../corporate-ai-platform`, as its `AGENTS.md` describes; each health check then answers on its own port, and the platform check prints `{"status":"ok"}`. With the platform stopped, the platform check answers `503` with `{"status":"unavailable"}` and the banking API's terminal shows `Platform health check failed:` with the SDK's error.
 
+### Container
+
+Day-to-day work runs without containers. The container shows the banking API as the pipeline and PROD will run it, and tests its image against the platform's.
+
+Requires Docker Engine in a Colima virtual machine, with the `docker` CLI, `docker-buildx`, and the Compose plugin, set up as `../corporate-ai-platform/AGENTS.md` describes (Homebrew: `brew install colima docker docker-buildx docker-compose`). Docker Desktop is not used. Ready when `colima status` reports running and `docker compose version` prints a version. The SDK file must be downloaded first: the build copies `wheels/` and needs no AWS session.
+
+| Purpose | Command |
+| --- | --- |
+| Start the engine | `colima start` (stop it with `colima stop`) |
+| Start | `docker compose up -d --wait` |
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f banking-api` |
+| Stop | `docker compose down` |
+| Test with the platform's image | `docker compose --profile core up -d --wait` in `../corporate-ai-platform`, then Start here |
+
+Start rebuilds the image from the current code (`pull_policy: build`) and returns once the health check on `/health` passes, about 1 second after the container starts; it exits non-zero if the API turns unhealthy. Status shows `Up ... (healthy)`. The service has no `depends_on` on the platform and is healthy without it: each repository starts and stops its own containers.
+
+Compose sets `PLATFORM_BASE_URL` to `http://host.docker.internal:8001`. With Colima, `host.docker.internal` resolves to the Mac (`192.168.5.2`) inside every container, so the platform check reaches port 8001 on the Mac, whether the platform runs in its core profile or with `uv run`. With the platform stopped, the logs show `Platform health check failed: GET http://host.docker.internal:8001/health could not reach the platform: [Errno 111] Connection refused.`
+
+| Case | Result |
+| --- | --- |
+| No `wheels/` folder | The build fails at `COPY wheels`: `"/wheels": not found` |
+| `wheels/` without the pinned file | The build fails at `uv sync`: `failed to open file /app/wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl` |
+| `uv.lock` out of step with `pyproject.toml` | The build fails at `uv sync --locked` |
+
+The SDK wheel stays in the build stage: the runtime image holds `/app/.venv` only, no AWS variables, credentials, or account ID. Port 8000 is shared with the local `uv run uvicorn`; with Colima a taken port does not make `up` fail, and requests reach the other server, so stop it first.
+
 ### Configuration
 
 | Environment variable | Default | Purpose |
@@ -110,7 +141,8 @@ The repository is public. Anything pushed can be read by anyone, forever.
 - Every behavior change adds or updates a test under `tests/`. Tests assert the status and the exact body or error location, and use synthetic data only.
 - The test client needs `httpx2`, not `httpx`: Starlette builds `TestClient` on it, and with `httpx` Pyright strict cannot type the client.
 - Add dependencies with `uv add` (or `uv add --dev`) so `pyproject.toml` and `uv.lock` change together.
-- Uvicorn binds to `127.0.0.1`. Do not expose the API on the network locally.
+- Uvicorn binds to `127.0.0.1`. Do not expose the API on the network locally. In the container it listens on `0.0.0.0`, which only the port Compose publishes on `127.0.0.1` reaches.
+- `compose.yaml` starts and builds only this repository's services, publishes them on `127.0.0.1` only, and holds no secrets. Never build another repository from it; reach the platform through `host.docker.internal`.
 - `/health` stays open without sign-in. Every banking endpoint is protected before it is exposed.
 - No secrets, tokens, account IDs, addresses, or real data in Git: the repository is public.
 
@@ -121,4 +153,5 @@ The repository is public. Anything pushed can be read by anyone, forever.
   00001-banking-api-bootstrap/spec.md   AI-00029, roadmap 01B.03
   00002-platform-check-through-sdk/spec.md   AI-00030, roadmap 01B.04
   00003-pinned-sdk-release/spec.md   AI-00031, roadmap 01B.14
+  00004-banking-api-container/spec.md   AI-00032, roadmap 01B.05
 ```

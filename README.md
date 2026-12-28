@@ -85,6 +85,36 @@ It prints `{"status":"ok"}`. With the platform stopped, it answers `503` with `{
 
 The banking API looks for the platform at `http://127.0.0.1:8001`. To use another address, set `PLATFORM_BASE_URL` when starting it, for example `PLATFORM_BASE_URL=http://127.0.0.1:8002 uv run uvicorn api.main:app --port 8000`. In PowerShell, set it first with `$env:PLATFORM_BASE_URL = "http://127.0.0.1:8002"`.
 
+## Run in a container
+
+Day-to-day work runs without containers, as above. The container runs the banking API as the pipeline and PROD will, and lets you test its image against the platform's.
+
+It needs Docker Engine in Colima with the Compose plugin, set up as the platform's README describes (`brew install colima docker docker-buildx docker-compose` on the Mac), and the SDK file downloaded as in "Setup". Building the image needs no AWS session. Stop the local server on port 8000 first. Then:
+
+```bash
+colima start
+docker compose up -d --wait
+```
+
+It builds the image `banking-api:local` from the current code and returns once the API is healthy. Check it:
+
+```bash
+docker compose ps
+curl -s http://127.0.0.1:8000/health
+```
+
+The status shows `Up ... (healthy)`, and the health check prints `{"status":"ok"}`. Follow the logs with `docker compose logs -f banking-api`, and stop it with `docker compose down`.
+
+The container looks for the platform on this Mac, on port 8001. To test both images, start the platform from its own folder, then the banking API from this one:
+
+```bash
+(cd ../corporate-ai-platform && docker compose --profile core up -d --wait)
+docker compose up -d --wait
+curl -s http://127.0.0.1:8000/platform/health
+```
+
+It prints `{"status":"ok"}`, and also when the platform runs with `uv run` instead. With the platform stopped, it answers `503` with `{"status":"unavailable"}`, while `/health` keeps answering. Stop each one from its own folder with `docker compose down`, adding `--profile core` for the platform.
+
 ## Checks
 
 | Purpose | Command |

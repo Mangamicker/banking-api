@@ -111,4 +111,4 @@ Recorded on 2026-12-27, on the Mac, with uv `0.13.1`, AWS CLI `2.43.5`, and CPyt
 - Pyright: setting `extraPaths = ["scripts"]` alone made it resolve `api` from `.venv` and report missing stubs; `extraPaths = ["src", "scripts"]` fixed it
 - Checks after the change: Ruff lint `All checks passed!`, Ruff format `14 files already formatted`, Pyright strict `0 errors`, Pytest `21 passed` (8 new)
 - Not run on Linux or Windows: no such machine here
-- Audited on 2026-12-27; committed and pushed to `main`
+- Audited on 2026-12-27; committed as `dc91cd5` and pushed to `main`; `git ls-remote origin main` matched `HEAD`
