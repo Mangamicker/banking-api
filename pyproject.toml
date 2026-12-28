@@ -5,7 +5,7 @@ description = "Banking API: banking domain, workflows, tools, core banking simul
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "corporate-ai-sdk>=0.2.0",
+    "corporate-ai-sdk",
     "fastapi>=0.165.2",
     "uvicorn>=0.56.0",
 ]
@@ -19,23 +19,25 @@ packages = ["src/api"]
 
 [tool.ruff]
 target-version = "py312"
-src = ["src"]
+src = ["src", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "scripts", "tests"]
+extraPaths = ["src", "scripts"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
 
 [tool.uv.sources]
-corporate-ai-sdk = { path = "../corporate-ai-sdk", editable = true }
+corporate-ai-sdk = { path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

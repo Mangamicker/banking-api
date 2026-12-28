@@ -53,7 +53,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "corporate-ai-sdk", editable = "../corporate-ai-sdk" },
+    { name = "corporate-ai-sdk", path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
@@ -87,15 +87,9 @@ wheels = [
 [[package]]
 name = "corporate-ai-sdk"
 version = "0.2.0"
-source = { editable = "../corporate-ai-sdk" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pyright", extras = ["nodejs"], specifier = ">=1.1.414" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.7" },
+source = { path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" }
+wheels = [
+    { filename = "corporate_ai_sdk-0.2.0-py3-none-any.whl", hash = "sha256:ea2c4490dd9242221d69ccc2b8bf94c5946c77a00f6c8d310f91b584c08b2a12" },
 ]
 
 [[package]]

@@ -6,21 +6,52 @@ Today it is a FastAPI application with a health endpoint and a check of the plat
 
 ## Prerequisites
 
-- Python 3.12
-- [uv](https://docs.astral.sh/uv/)
-- The `corporate-ai-sdk` repository cloned next to this one, at `../corporate-ai-sdk`
+The same steps work on macOS, Linux, and Windows. On Windows, use PowerShell; WSL is not needed.
 
-Running, testing, and checking the code need no cloud account or paid service.
+- Git.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/): `curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS and Linux, `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` on Windows. uv downloads Python 3.12 itself if the computer lacks it.
+- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) 2.32 or later, to download the corporate AI SDK: `brew install awscli` on macOS, `msiexec.exe /i https://awscli.amazonaws.com/AWSCLIV2.msi` on Windows, AWS's zip installer on Linux. `aws --version` must print `aws-cli/2.32` or later.
+- Access to the project's AWS account with your AWS Builder ID. Without it, the SDK cannot be downloaded.
+
+Running, testing, and checking the code need no cloud account or paid service. Only downloading the SDK needs an AWS session.
 
 ## Setup
 
-From the repository root, install the dependencies into `.venv/`:
+From a new computer, clone the repository:
+
+```bash
+git clone https://github.com/Mangamicker/banking-api.git
+cd banking-api
+```
+
+The corporate AI SDK comes from the project's private package registry. Sign in, then download the SDK release this repository pins:
+
+```bash
+aws login --profile aws-tech-learn
+uv run scripts/download_sdk.py --profile aws-tech-learn
+```
+
+`aws login` opens the browser, where you sign in with your AWS Builder ID. The first time on a computer, it creates the profile `aws-tech-learn` and asks for a region: answer `us-east-2`. The session lasts up to 12 hours.
+
+The download prints `Downloaded wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl`. The `wheels/` folder is not committed. Then, from the repository root, install the dependencies into `.venv/`:
 
 ```bash
 uv sync
 ```
 
-The SDK is installed in editable mode from `../corporate-ai-sdk`, so changes to it apply here without reinstalling. Every other package comes from PyPI.
+The SDK is installed from the downloaded file, checked against the hash in `uv.lock`. Every other package comes from PyPI. From here on, nothing needs AWS until the pin changes. Check the install with `uv run pytest`.
+
+### Updating the SDK
+
+A new SDK release does not reach the banking API on its own. To move to it, change the version in the file name on the `corporate-ai-sdk` line under `[tool.uv.sources]` in `pyproject.toml`, then run `uv run scripts/download_sdk.py --profile aws-tech-learn`, `uv lock`, `uv sync`, and the checks below.
+
+To try SDK changes that are not released yet, with the `corporate-ai-sdk` repository cloned next to this one, run a single command against it:
+
+```bash
+uv run --with-editable ../corporate-ai-sdk pytest
+```
+
+Nothing changes on disk, and the next `uv run` uses the pinned release again.
 
 ## Run
 
@@ -34,7 +65,7 @@ The API listens on `http://127.0.0.1:8000`, only on this machine. The interactiv
 curl -s http://127.0.0.1:8000/health
 ```
 
-It prints `{"status":"ok"}`.
+It prints `{"status":"ok"}`. In Windows PowerShell, write `curl.exe` instead of `curl`.
 
 ### Next to the platform
 
@@ -52,7 +83,7 @@ curl -s http://127.0.0.1:8000/platform/health
 
 It prints `{"status":"ok"}`. With the platform stopped, it answers `503` with `{"status":"unavailable"}`, and the banking API's terminal shows why.
 
-The banking API looks for the platform at `http://127.0.0.1:8001`. To use another address, set `PLATFORM_BASE_URL` when starting it, for example `PLATFORM_BASE_URL=http://127.0.0.1:8002 uv run uvicorn api.main:app --port 8000`.
+The banking API looks for the platform at `http://127.0.0.1:8001`. To use another address, set `PLATFORM_BASE_URL` when starting it, for example `PLATFORM_BASE_URL=http://127.0.0.1:8002 uv run uvicorn api.main:app --port 8000`. In PowerShell, set it first with `$env:PLATFORM_BASE_URL = "http://127.0.0.1:8002"`.
 
 ## Checks
 
