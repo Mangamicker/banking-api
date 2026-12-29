@@ -53,7 +53,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "corporate-ai-sdk", path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" },
+    { name = "corporate-ai-sdk", path = "wheels/corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
@@ -86,10 +86,10 @@ wheels = [
 
 [[package]]
 name = "corporate-ai-sdk"
-version = "0.2.0"
-source = { path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" }
+version = "0.2.1.dev44"
+source = { path = "wheels/corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl" }
 wheels = [
-    { filename = "corporate_ai_sdk-0.2.0-py3-none-any.whl", hash = "sha256:ea2c4490dd9242221d69ccc2b8bf94c5946c77a00f6c8d310f91b584c08b2a12" },
+    { filename = "corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl", hash = "sha256:769504c5340376fa22552feaa7e9d6ed3c0a8939cf4c98104795d5f869872c8b" },
 ]
 
 [[package]]

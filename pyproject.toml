@@ -37,7 +37,7 @@ venvPath = "."
 venv = ".venv"
 
 [tool.uv.sources]
-corporate-ai-sdk = { path = "wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl" }
+corporate-ai-sdk = { path = "wheels/corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [
