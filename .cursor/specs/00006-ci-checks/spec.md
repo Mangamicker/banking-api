@@ -98,7 +98,24 @@ Before any `gh` write, `gh api user --jq .login` prints `Mangamicker`. Throwaway
 
 ## Results
 
-Recorded on 2026-12-28, on the Mac. The push run, the ruleset, and the throwaway pull request run after the audit.
+Recorded on 2026-12-28, on the Mac and on GitHub Actions; the ruleset and the throwaway pull request after the audit.
 
 - `ci.yml` steps, parsed: `Checkout`, `Set up uv`, `Sign in to AWS`, `Download SDK`, `Install`, `Check SDK`, `Lint`, `Format`, `Type check`, `Test`, `Set up Terraform`, `Terraform format`, `Terraform init`, `Terraform validate`; triggers unchanged; `4` of `4` `uses:` pinned to a 40-character SHA with its version
 - Ruff lint `All checks passed!`, Ruff format `17 files already formatted`, Pyright strict `0 errors`, Pytest `26 passed`; Terraform format passed, and offline init and validate passed in a copy without `.terraform/`, as on a runner
+- Audited on 2026-12-28; committed as `3f1d0dc`, the last direct push to `main`; `git ls-remote origin main` matched `HEAD`
+- Push run #4 (`52446095601`): all 14 steps passed; the `checks` check run came from app ID `15368` (`github-actions`); the badge shows passing
+- Ruleset `main`, ID `30764301`, read back with `gh api repos/Mangamicker/banking-api/rulesets/30764301`: matches the Contract, `bypass_actors` empty. Created without `require_extra_approval_for_unattributed_changes`, GitHub set it to `true`; updated with `PUT` to `false`
+- A direct push of an empty commit to `main` was rejected with `GH013`, "Changes must be made through a pull request." and "Required status check "checks" is expected."; `origin/main` stayed at `3f1d0dc`
+- [Pull request #3](https://github.com/Mangamicker/banking-api/pull/3), branch `ci-check-00006`, after `gh api user` printed `Mangamicker`:
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| 1, README only | #5 `52446323205` | Every step passed, merge state `CLEAN` |
+| 2, the health test expects `{"status":"up"}` | #6 `52446457139` | Failed at `Test`, `FAILED tests/unit/test_health.py::test_health_reports_ok`; `BLOCKED`, and `gh pr merge --squash` refused: "the base branch policy prohibits the merge" |
+| 3, `import os` in `src/api/health.py` | #7 `52446613606` | Failed at `Lint`, `F401`, every later step skipped; `BLOCKED` |
+| 4, `APIRouter(tags=['health'])` | #8 `52446731166` | Failed at `Format`; `BLOCKED` |
+| 5, `get_health()` returning `"ok"` | #9 `52446835507` | Failed at `Type check`; `BLOCKED` |
+| 6, `type = string` indented in `variables.tf` | #10 `52446943304` | Failed at `Terraform format`, init and validate skipped; `BLOCKED` |
+
+- Each failure was first reproduced locally, with every earlier check passing. The merge was attempted only on commit 2; the others show the refusal through the `BLOCKED` merge state. Closed with `gh pr close --delete-branch`; only `main` remains. The account ID matched `0` times in each of runs #4 to #10's logs
+- These results reached `main` through a pull request merged with `gh pr merge --squash` after `checks` passed
