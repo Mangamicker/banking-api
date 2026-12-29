@@ -89,7 +89,7 @@ Before any `gh` write, `gh api user --jq .login` prints `Mangamicker`. ARNs and 
 
 ## Results
 
-Recorded on 2026-12-28, on the Mac, with Terraform `1.17.3`, signed in with `aws-tech-learn`. The push run and the two throwaway pull requests run after the audit.
+Recorded on 2026-12-28, on the Mac, with Terraform `1.17.3`, signed in with `aws-tech-learn`, and on GitHub Actions after the audit.
 
 - Script: `download_sdk.repository()` returns `corporate-ai-sdk-dev` for `0.2.1.dev44` and `1.0.0.dev0`, `corporate-ai-sdk-release` for `0.2.0` and `1.10.3`; a dev pin builds the command with the dev repository, version, and asset
 - In a temporary copy pinned to `0.2.1.dev44`: `Downloaded wheels/corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl`, `uv lock` printed `Updated corporate-ai-sdk v0.2.0 -> v0.2.1.dev44`, `hello()` printed `Hello from corporate-ai-sdk 0.2.1.dev44`, `26 passed`. Pinned to the missing `0.2.1.dev99`: `ResourceNotFoundException`, `Package version not found in repo`, exit `254`
@@ -98,3 +98,8 @@ Recorded on 2026-12-28, on the Mac, with Terraform `1.17.3`, signed in with `aws
 - `gh api user` printed `Mangamicker`; `gh secret list` shows `AWS_SDK_READER_ROLE_ARN`, set from the piped output
 - `ci.yml`: three actions, each pinned to a 40-character SHA
 - Ruff lint `All checks passed!`, Ruff format `17 files already formatted`, Pyright strict `0 errors`, Pytest `26 passed`. The account ID appears in `0` files Git tracks or would add
+- Audited on 2026-12-28; committed as `cfcf48a` and pushed to `main`; `git ls-remote origin main` matched `HEAD`
+- Push run #1 on `main` (`52443965534`): every step passed; `Downloaded wheels/corporate_ai_sdk-0.2.0-py3-none-any.whl`, `Hello from corporate-ai-sdk 0.2.0`. `GetPackageVersionAsset` alone is enough to download
+- [Pull request #1](https://github.com/Mangamicker/banking-api/pull/1), README only: run #2 (`52444115074`, `pull_request`) passed with the same two lines
+- [Pull request #2](https://github.com/Mangamicker/banking-api/pull/2), pinned to `0.2.1.dev44` with its `uv.lock`: run #3 (`52444150494`, `pull_request`) failed at Download SDK with `AccessDeniedException`, `User: *** is not authorized to perform: codeartifact:GetPackageVersionAsset on resource: arn:aws:codeartifact:us-east-2:***:package/corporate-ai/corporate-ai-sdk-dev/...`; Install and Check SDK skipped
+- Pushing the two throwaway branches started no push run. Both pull requests were closed with `gh pr close --delete-branch`; only `main` remains. The account ID matched `0` times in each of the three runs' logs

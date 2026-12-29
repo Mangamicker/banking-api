@@ -1,6 +1,6 @@
 # CI checks
 
-Status: PENDING
+Status: AUDITED
 
 ## Outcome
 
@@ -95,3 +95,10 @@ Before any `gh` write, `gh api user --jq .login` prints `Mangamicker`. Throwaway
 4. Create the ruleset with `gh api -X POST repos/Mangamicker/banking-api/rulesets`, read it back, and try the direct push.
 5. Push the throwaway commits in turn, read each run, and close the pull request.
 6. Record the results here and merge them through a pull request.
+
+## Results
+
+Recorded on 2026-12-28, on the Mac. The push run, the ruleset, and the throwaway pull request run after the audit.
+
+- `ci.yml` steps, parsed: `Checkout`, `Set up uv`, `Sign in to AWS`, `Download SDK`, `Install`, `Check SDK`, `Lint`, `Format`, `Type check`, `Test`, `Set up Terraform`, `Terraform format`, `Terraform init`, `Terraform validate`; triggers unchanged; `4` of `4` `uses:` pinned to a 40-character SHA with its version
+- Ruff lint `All checks passed!`, Ruff format `17 files already formatted`, Pyright strict `0 errors`, Pytest `26 passed`; Terraform format passed, and offline init and validate passed in a copy without `.terraform/`, as on a runner

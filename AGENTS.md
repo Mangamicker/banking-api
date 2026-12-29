@@ -14,7 +14,7 @@ Owned artifacts: the banking API and its public OpenAPI document.
 banking-api/
   .cursor/specs/      Specs for this repository
   .github/workflows/
-    ci.yml            Workflow `CI`: job `checks` downloads the pinned SDK release with the pipeline's role and installs it
+    ci.yml            Workflow `CI`: job `checks` downloads the pinned SDK release with the pipeline's role, installs it, and runs every check; required by the `main` ruleset
   src/api/            FastAPI application (`api.main:app`)
     health.py         `GET /health` router and `HealthResponse`
     platform.py       `GET /platform/health` router, `PlatformHealthResponse`, and `get_platform_client()`
@@ -131,7 +131,7 @@ The state lives in the platform's bucket under the key `banking-api/terraform.tf
 
 ### Continuous integration
 
-`.github/workflows/ci.yml`, workflow `CI`, runs the job `checks` on every pull request into `main` and every push to `main`:
+`.github/workflows/ci.yml`, workflow `CI`, runs the job `checks` on every pull request into `main` and every push to `main`, with no path filters, on `ubuntu-24.04`. Pushes to other branches run nothing until a pull request is open. The ruleset on `main` requires this job.
 
 | Step | What it does |
 | --- | --- |
@@ -140,8 +140,35 @@ The state lives in the platform's bucket under the key `banking-api/terraform.tf
 | Download SDK | `uv run scripts/download_sdk.py`, with the role's session |
 | Install | `uv sync --locked` |
 | Check SDK | Prints the installed SDK's `hello()`, today `Hello from corporate-ai-sdk 0.2.0` |
+| Lint, Format, Type check, Test | The commands in the Commands table |
+| Set up Terraform | Terraform `1.17.3`, wrapper off |
+| Terraform format, Terraform init, Terraform validate | The commands in the Terraform table, with no AWS session for Terraform |
 
-Results show in each pull request's Checks tab and in the Actions tab. A dev pin fails at Download SDK with `AccessDeniedException` and the account ID shown as `***`.
+The first failing step fails the job and later steps show as skipped. `--locked` fails the run when `uv.lock` does not match `pyproject.toml`. A dev pin fails at Download SDK with `AccessDeniedException` and the account ID shown as `***`.
+
+Results show in the pull request's Checks tab and merge box, as the commit status on `main`, in the repository's Actions tab, and in the README badge. From the terminal: `gh run list --workflow ci.yml` and `gh run view <run-id> --log-failed`. Opening a pull request that changes `.github/workflows/` with `gh` needs the `workflow` token scope (`gh auth refresh -h github.com -s workflow`).
+
+### Changing main
+
+The repository ruleset `main` protects the default branch, with no bypass, for the owner too:
+
+- Changes reach `main` only through a pull request, merged by squash, with no approving review required.
+- The `checks` job from GitHub Actions must pass, on a branch that is up to date with `main`.
+- Direct pushes, force pushes, and deleting `main` are rejected.
+
+The flow for every change:
+
+```bash
+git switch -c <branch>
+# commit with the create-commit skill
+git push -u origin <branch>
+# open the pull request with the create-pull-request skill
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+git switch main && git pull --ff-only
+```
+
+A pull request that falls behind `main` must be updated (`gh pr update-branch`) and pass `checks` again before it merges. Unlike the SDK, nothing raises a version per pull request: the banking API publishes no package. Read the ruleset with `gh api repos/Mangamicker/banking-api/rulesets`; its settings are recorded in spec 00006. If GitHub Actions is down nothing merges; the only escape hatch is setting the ruleset's enforcement to `disabled`, and turning it back on afterwards.
 
 ### Container
 
@@ -212,6 +239,8 @@ The repository is public. Anything pushed can be read by anyone, forever.
 - Terraform plan and apply run only from the Mac with `aws login`. The platform owns the GitHub OIDC provider and the state bucket; this module only reads the provider and keeps its state under its own key.
 - The pipeline's role stays read-only on SDK releases. Any new permission or trusted `sub` needs its own reviewed spec.
 - `ci.yml` keeps `pull_request` (never `pull_request_target`), `contents: read`, `id-token: write` only on the job that signs in, and every action pinned to a full commit SHA with its version in a comment.
+- `ci.yml` runs exactly the commands in this file: when one changes here, change it there in the same commit. uv stays `0.13.1` and Terraform `1.17.3` in both.
+- Never add path filters to `ci.yml` or rename the `checks` job: a required check that does not run blocks every pull request.
 - `/health` stays open without sign-in. Every banking endpoint is protected before it is exposed.
 - No secrets, tokens, account IDs, addresses, or real data in Git: the repository is public.
 

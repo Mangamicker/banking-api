@@ -1,5 +1,7 @@
 # Banking API
 
+[![CI](https://github.com/Mangamicker/banking-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mangamicker/banking-api/actions/workflows/ci.yml)
+
 Banking backend of the Banking Contract Explainer and Process Navigator. It will hold the banking domain: workflows, banking tools, the core banking simulator, ownership checks, and financial calculations, and it calls the corporate AI platform through the corporate AI SDK.
 
 Today it is a FastAPI application with a health endpoint and a check of the platform's health through the SDK.
@@ -144,6 +146,10 @@ It prints `{"status":"ok"}`, and also when the platform runs with `uv run` inste
 
 Tests need no running server or platform: they call the app in memory.
 
-## Pipeline
+## Continuous integration
 
-Every pull request into `main` and every push to `main` runs the `CI` workflow on GitHub Actions. It signs in to AWS with a role that can only download SDK releases, downloads the pinned release, installs it, and checks it. No access keys are stored: the workflow gets a short-lived session from GitHub's OIDC token. The role is defined in `infrastructure/terraform/`, as `AGENTS.md` describes.
+Every pull request into `main` and every push to `main` runs the `CI` workflow on GitHub Actions. It signs in to AWS with a role that can only download SDK releases, downloads the pinned release, installs it, and checks it. Then it runs the lint, format, type, and test checks above, and checks the Terraform files' format and configuration. A failing check fails the run and names the step, and for tests the failing test. No access keys are stored: the workflow gets a short-lived session from GitHub's OIDC token. The role is defined in `infrastructure/terraform/`, as `AGENTS.md` describes.
+
+Changes reach `main` only through a pull request whose checks passed, on a branch that is up to date with `main`. Nobody can push to `main` directly, force push to it, or delete it, the repository owner included, and pull requests are merged by squash. No approving review is needed.
+
+See the results in the pull request's Checks tab, next to each commit on `main`, in the [Actions tab](https://github.com/Mangamicker/banking-api/actions/workflows/ci.yml), or in the badge at the top of this README. If the checks pass on your machine, they pass in CI.
