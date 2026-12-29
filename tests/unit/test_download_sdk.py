@@ -95,6 +95,35 @@ def test_downloads_the_pin_from_the_release_repository(
     assert capsys.readouterr().out == f"Downloaded wheels/{WHEEL}\n"
 
 
+def test_downloads_a_dev_pin_from_the_dev_repository(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = "corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl"
+    (root / "pyproject.toml").write_text(PIN.replace(WHEEL, dev), encoding="utf-8")
+    run = use_run(monkeypatch, 0)
+
+    assert download_sdk.main([]) == 0
+
+    command = run.commands[0]
+    assert command[command.index("--repository") + 1] == "corporate-ai-sdk-dev"
+    assert command[command.index("--package-version") + 1] == "0.2.1.dev44"
+    assert command[command.index("--asset") + 1] == dev
+    assert capsys.readouterr().out == f"Downloaded wheels/{dev}\n"
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        ("0.2.0", "corporate-ai-sdk-release"),
+        ("1.10.3", "corporate-ai-sdk-release"),
+        ("0.2.1.dev44", "corporate-ai-sdk-dev"),
+        ("1.0.0.dev0", "corporate-ai-sdk-dev"),
+    ],
+)
+def test_picks_the_repository_from_the_version(version: str, expected: str) -> None:
+    assert download_sdk.repository(version) == expected
+
+
 def test_passes_the_profile_to_the_aws_cli(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

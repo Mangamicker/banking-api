@@ -2,9 +2,11 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Downloads the SDK release pinned in pyproject.toml from the private registry.
+"""Downloads the SDK version pinned in pyproject.toml from the private registry.
 
-Signs the request with an AWS session through the AWS CLI. Run it before
+A dev version, such as 0.2.1.dev44, comes from the dev repository and any other
+from the release repository. Signs the request with an AWS session through the
+AWS CLI. Run it before
 `uv sync`, once per new pin, on any operating system:
 
     uv run scripts/download_sdk.py --profile aws-tech-learn
@@ -26,6 +28,7 @@ PACKAGE = "corporate-ai-sdk"
 WHEEL_PATH = re.compile(
     r"wheels/(?P<wheel>corporate_ai_sdk-(?P<version>[^-/]+)-py3-none-any\.whl)"
 )
+DEV_VERSION = re.compile(r".+\.dev\d+")
 
 
 class PinError(Exception):
@@ -45,6 +48,12 @@ def pinned_wheel(pyproject: str) -> tuple[str, str]:
     return match["wheel"], match["version"]
 
 
+def repository(version: str) -> str:
+    if DEV_VERSION.fullmatch(version):
+        return "corporate-ai-sdk-dev"
+    return "corporate-ai-sdk-release"
+
+
 def download_command(
     aws: str, wheel: str, version: str, target: Path, profile: str | None
 ) -> list[str]:
@@ -57,7 +66,7 @@ def download_command(
         "--domain",
         "corporate-ai",
         "--repository",
-        "corporate-ai-sdk-release",
+        repository(version),
         "--format",
         "pypi",
         "--package",
@@ -75,7 +84,7 @@ def download_command(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Download the SDK release pinned in pyproject.toml into wheels/."
+        description="Download the SDK version pinned in pyproject.toml into wheels/."
     )
     parser.add_argument(
         "--profile",

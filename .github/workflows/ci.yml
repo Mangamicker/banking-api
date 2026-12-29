@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.1"
+          enable-cache: true
+
+      # The role downloads SDK releases only, so a dev pin fails here.
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_SDK_READER_ROLE_ARN }}
+          aws-region: us-east-2
+          role-duration-seconds: 900
+          role-session-name: github-${{ github.run_id }}
+          mask-aws-account-id: true
+
+      - name: Download SDK
+        run: uv run scripts/download_sdk.py
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Check SDK
+        run: uv run python -c "import corporate_ai_sdk; print(corporate_ai_sdk.hello())"

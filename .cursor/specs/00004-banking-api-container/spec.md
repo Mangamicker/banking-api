@@ -107,4 +107,4 @@ Recorded on 2026-12-27, on the Mac, with Colima, Docker `29.10.1` (server `29.5.
 - After `docker compose down`, `docker ps -a` listed no container and nothing listened on port 8000. The platform's core profile started and stopped on its own in every check
 - Ruff lint `All checks passed!`, Ruff format `15 files already formatted`, Pyright strict `0 errors`, Pytest `21 passed`
 - The README's commands, run as written, gave the results above, including both images together. `git status` in `corporate-ai-platform` and `corporate-ai-sdk`: no changes
-- Audited on 2026-12-27; committed and pushed to `main`
+- Audited on 2026-12-27; committed as `b5b0117` and pushed to `main`; `git ls-remote origin main` matched `HEAD`

@@ -53,6 +53,25 @@ uv run --with-editable ../corporate-ai-sdk pytest
 
 Nothing changes on disk, and the next `uv run` uses the pinned release again.
 
+### Trying an SDK dev version
+
+Every SDK branch push publishes a dev version, such as `0.2.1.dev44`. To try one on your computer, put it in the file name on the `corporate-ai-sdk` line under `[tool.uv.sources]`, for example `wheels/corporate_ai_sdk-0.2.1.dev44-py3-none-any.whl`, then:
+
+```bash
+uv run scripts/download_sdk.py --profile aws-tech-learn
+uv lock
+uv sync
+```
+
+The download comes from the registry's dev repository. When you are done, return to the release before committing:
+
+```bash
+git restore pyproject.toml uv.lock
+uv sync
+```
+
+Never commit a dev pin: the pipeline can download releases only, so its checks fail.
+
 ## Run
 
 ```bash
@@ -124,3 +143,7 @@ It prints `{"status":"ok"}`, and also when the platform runs with `uv run` inste
 | Test | `uv run pytest` |
 
 Tests need no running server or platform: they call the app in memory.
+
+## Pipeline
+
+Every pull request into `main` and every push to `main` runs the `CI` workflow on GitHub Actions. It signs in to AWS with a role that can only download SDK releases, downloads the pinned release, installs it, and checks it. No access keys are stored: the workflow gets a short-lived session from GitHub's OIDC token. The role is defined in `infrastructure/terraform/`, as `AGENTS.md` describes.

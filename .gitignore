@@ -24,6 +24,14 @@ dist/
 # SDK release downloaded by scripts/download_sdk.py
 wheels/
 
+# Terraform working files, state, variable values, and plans
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+
 # OS files
 .DS_Store
 Thumbs.db
