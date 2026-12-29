@@ -12,4 +12,4 @@ class HealthResponse(BaseModel):
 
 @router.get("/health", response_model=HealthResponse)
 def get_health() -> HealthResponse:
-    return "ok"
+    return HealthResponse(status="ok")
