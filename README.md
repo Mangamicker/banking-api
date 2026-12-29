@@ -147,3 +147,5 @@ Tests need no running server or platform: they call the app in memory.
 ## Pipeline
 
 Every pull request into `main` and every push to `main` runs the `CI` workflow on GitHub Actions. It signs in to AWS with a role that can only download SDK releases, downloads the pinned release, installs it, and checks it. No access keys are stored: the workflow gets a short-lived session from GitHub's OIDC token. The role is defined in `infrastructure/terraform/`, as `AGENTS.md` describes.
+
+<!-- CI check, do not merge -->
